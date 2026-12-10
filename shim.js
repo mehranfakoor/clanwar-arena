@@ -1,0 +1,15 @@
+// Replaces the claude.ai runtime: window.claude.use("db"|"user"|"assets") backed by /api
+(()=>{const api=async(m,u,b)=>{const r=await fetch("/api/"+u,{method:m,headers:{"content-type":"application/json"},body:b?JSON.stringify(b):undefined,credentials:"same-origin"});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"HTTP "+r.status),{code:r.status});return j};
+const sd=(id,d)=>({id,exists:d!=null,data:()=>d,metadata:{fromCache:false}});
+const watch=(url,mk,cb,err)=>{let last="";const t=async()=>{try{const j=await api("GET",url),s=JSON.stringify(j);if(s!==last){last=s;cb(mk(j))}}catch(e){err&&err(e)}};t();setInterval(t,2500)};
+const enc=encodeURIComponent,doc=p=>({get:async()=>sd(p.split("/")[1],(await api("GET","doc?p="+enc(p))).data),set:d=>api("PUT","doc?p="+enc(p),{data:d}),update:d=>api("PUT","doc?p="+enc(p),{data:d,merge:1}),delete:()=>api("DELETE","doc?p="+enc(p)),onSnapshot:(cb,err)=>watch("doc?p="+enc(p),j=>sd(p.split("/")[1],j.data),cb,err)});
+const db={doc,collection:n=>({doc:i=>doc(n+"/"+i),onSnapshot:(cb,err)=>watch("col?p="+enc(n),j=>({docs:j.docs.map(d=>({id:d.id,data:()=>d.data})),metadata:{fromCache:false}}),cb,err)})};
+let me=null;const ready=api("GET","me").then(x=>me=x).catch(()=>null);
+const user={id:async()=>me.id,isOwner:async()=>!!me.owner,canEdit:async()=>!!me.owner,me:async()=>me};
+window.claude={use:async n=>{await ready;return n==="db"?db:n==="user"?(me?user:null):null}};
+addEventListener("DOMContentLoaded",async()=>{await ready;const b=document.createElement("button");b.style.cssText="position:fixed;bottom:14px;left:14px;z-index:99;background:#ff6a00;color:#000;border:0;border-radius:99px;padding:10px 16px;font:inherit;font-weight:700";
+const box=document.createElement("div");box.style.cssText="display:none;position:fixed;inset:0;z-index:100;background:#000c;align-items:center;justify-content:center";
+box.innerHTML='<div style="background:#16161a;border:1px solid #ff6a00;border-radius:12px;padding:16px;width:min(92vw,340px);color:#f2f2f2;font-family:Tahoma,sans-serif"><h3 style="margin:0 0 8px;color:#ff6a00">ورود / ثبت‌نام</h3><input id="su" placeholder="نام کاربری" style="width:100%;margin:4px 0;padding:8px"><input id="sp" type="password" placeholder="رمز (حداقل ۶ کاراکتر)" style="width:100%;margin:4px 0;padding:8px"><div id="se" style="color:#ff6a00;font-size:13px"></div><button id="sl" style="padding:8px 14px">ورود</button> <button id="sr" style="padding:8px 14px">ثبت‌نام</button> <button id="sx" style="padding:8px 14px">بستن</button></div>';
+document.body.append(b,box);const f=a=>async()=>{try{await api("POST",a,{username:box.querySelector("#su").value,password:box.querySelector("#sp").value});location.reload()}catch(e){box.querySelector("#se").textContent=e.message}};
+box.querySelector("#sl").onclick=f("login");box.querySelector("#sr").onclick=f("register");box.querySelector("#sx").onclick=()=>box.style.display="none";
+if(me){b.textContent="خروج ("+me.name+")";b.onclick=async()=>{await api("POST","logout");location.reload()}}else{b.textContent="ورود / ثبت‌نام";b.onclick=()=>box.style.display="flex"}})})();

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>ClanWar Arena</title>
+<meta name="claude:search" content="پلتفرم فارسی مدیریت مسابقات کلن‌وار Call of Duty Mobile. ثبت کلن با تگ یکتا، درخواست مسابقه، سه مود با قوانین خودکار انتخاب مود و نقشه، رتبه‌بندی و پنل مالک. تم مشکی و نارنجی گیمینگ.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0a0a0c"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ClanWar"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:dark;--o:#ff6a00;--bg:#0a0a0c;--c:#16161a;--l:#2a2a31;--t:#f2f2f2;--m:#9a9aa5;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(circle at 80% -10%,#3a1a00 0,var(--bg) 45%);color:var(--t);font-family:Tahoma,"Vazirmatn",system-ui,sans-serif;min-height:100vh}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#0a0a0cee;border-bottom:1px solid var(--o);box-shadow:0 0 18px #ff6a0055;padding:10px 14px}
+h1{margin:0;font-size:20px;color:var(--o);text-shadow:0 0 12px var(--o)}
+nav{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+nav button{flex:none}
+main{max-width:900px;margin:auto;padding:14px;animation:f .4s}
+@keyframes f{from{opacity:0;transform:translateY(8px)}}
+button,select,input,textarea{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:8px;padding:8px 12px}
+button{cursor:pointer}button.p,nav button.on{background:var(--o);color:#000;border-color:var(--o);font-weight:700}
+button:hover{box-shadow:0 0 10px #ff6a0099}
+input,select,textarea{width:100%;margin:4px 0 10px}
+.card{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:14px;margin:10px 0}
+.card:hover{border-color:var(--o)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tag{color:var(--o);font-weight:700;direction:ltr;display:inline-block}
+.m{color:var(--m);font-size:13px}.st{display:inline-block;padding:2px 8px;border-radius:99px;background:#ff6a0033;color:var(--o);font-size:12px}
+.ban{display:inline-flex;gap:4px;align-items:center;margin:3px;padding:4px 8px;border:1px solid #5a2a2a;border-radius:8px;background:#2a1212;direction:ltr;font-size:13px}
+.ok{border-color:#1f5a2a;background:#102a14}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid var(--l);text-align:right}
+.big{font-size:28px;color:var(--o);font-weight:800}
+.rl{margin:8px 0;padding-right:22px;line-height:2}.rl li{margin-bottom:8px;border-bottom:1px dashed var(--l);padding-bottom:6px}.sec{padding:8px 0;border-bottom:1px dashed var(--l)}.sec:last-child{border:0}
+</style></head><body>
+<header><h1 id="site">⚔ ClanWar Arena</h1><nav id="nav"></nav></header>
+<main id="app">در حال بارگذاری…</main>
+<script src="/shim.js"></script><script src="/pwa.js"></script>
+<script>
+const MAPS=["Nuketown","Standoff","Crash","Firing Range","Summit","Hackney Yard","Raid","Killhouse","Terminal","Shipment"];
+const BAN_SNIPER=["XPR-50","Arctic .50","M21 EBR","NA-45","Outlaw","SVD","ZRG 20mm","HDR","Signal 50"];
+const BAN_FG={"ASSAULT":["M16","Man-O-War","AS VAL","CR-56 AMAX","Swordfish","Oden","EM2","LAG 53"],"LMG":["همه LMGها"],"SNIPER":BAN_SNIPER,"SMG":["Chicom","Pharo","Fennec","MAC-10","KSP-45","CX-9 (فقط خشاب معمولی)","TEC-9","USS 9","VMP"],"SHOTGUN":["همه شاتگان‌ها"],"MARKSMAN":["همه مارکسمن‌ها"],"KNIFE":["چاقو"]};
+const OK_EQ=["Frag","Stim Shot","Smoke","Trophy System"],OK_CARD=["Perk Greed: Red","Overkill"],BAN_PERK=["Martyrdom","Slide Stabilisers","Recon","Shrapnel"];
+addEventListener("unhandledrejection",e=>{const m=document.querySelector("#rm");if(m)m.textContent="خطا: "+(e.reason?.message||e.reason)});addEventListener("error",e=>{const m=document.querySelector("#rm");if(m)m.textContent="خطای صفحه: "+e.message});
+let db,uid=null,owner=false,clans=[],wars=[],V="home",A=null,siteName="ClanWar Arena";
+const $=s=>document.querySelector(s);
+const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cid=t=>"c"+Array.from(t.trim().toLowerCase()).map(c=>c.codePointAt(0).toString(16)).join("-");const C=t=>clans.find(c=>c.tag===t||c.id===t);
+const mine=()=>clans.filter(c=>c.uid&&c.uid===uid&&!c.blocked);
+const canAct=w=>owner||mine().some(c=>c.tag===w.a||c.tag===w.b);
+function go(v,a){V=v;A=a;draw(true)}
+window.go=go;
+function nav(){const t=[["home","خانه"],["clans","کلن‌ها"],["board","رتبه‌بندی"],["wars","مسابقات"],["rules","قوانین"],["reg","ثبت کلن"]];t.splice(2,0,["join","پیوستن"]);if(myMem().length)t.push(["panel","پنل کلن"+((pn()+unread())?" ("+(pn()+unread())+")":"")]);if(uid)t.push(["complain","شکایت"]);if(uid)t.push(["notes","🔔"+(nn()?" "+nn():"")]);if(owner)t.push(["admin","مدیریت"]);
+$("#nav").innerHTML=t.map(([k,n])=>`<button class="${V===k?"on":""}" onclick="go('${k}')">${n}</button>`).join("")}
+function stats(c){const t=c.wins+c.losses;return{t,pct:t?Math.round(c.wins/t*100):0}}
+function row(c){return `<div class="card" onclick="go('clan','${c.id}')" style="cursor:pointer">${c.logo?`<img src="${E(c.logo)}" style="width:36px;height:36px;border-radius:8px;vertical-align:middle">`:""} <b>${E(c.name)}</b> <span class="tag">[${E(c.tag)}]</span>${c.blocked?' <span class="st">مسدود</span>':""}<div class="m">لیدر: ${E(c.leader)} • برد ${c.wins} / باخت ${c.losses}</div></div>`}
+function wcard(w){const a=C(w.a),b=C(w.b);return `<div class="card" onclick="go('war','${w.id}')" style="cursor:pointer"><b>${E(a?.name||w.a)}</b> <span class="tag">${E(w.a)}</span> ⚔ <b>${E(b?.name||w.b)}</b> <span class="tag">${E(w.b)}</span> <span class="st">${E(w.status)}</span><div class="m">${E(w.date)}</div></div>`}
+function draw(force){if(!force&&(V==="reg"||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")))return;if(V==="admin"&&!owner)V="home";nav();const f=VIEWS[V]||VIEWS.home;$("#app").innerHTML=db?f():`<div class="card">برای ثبت‌نام و فعالیت باید وارد حساب Claude شوید.</div>`+f();window.scrollTo(0,0);if(V==="panel")markRead();if(V==="notes")readNotes()}
+const VIEWS={
+home(){const top=[...clans].sort((x,y)=>y.wins-x.wins).slice(0,3),act=wars.filter(w=>w.status==="تأیید شده"||w.status==="در حال برگزاری"),fin=wars.filter(w=>w.status==="پایان‌یافته").slice(-3);
+return `<div class="card"><h2 style="color:var(--o)">پلتفرم کلن‌وار Call of Duty Mobile</h2><p class="m">ثبت کلن، درخواست مسابقه، سه مود با قوانین خودکار و رتبه‌بندی شفاف.</p><button class="p" onclick="go('clans')">مشاهده کلن‌ها</button> <button onclick="go('reg')">ثبت کلن</button></div>
+<div class="g"><div class="card"><div class="big">${clans.length}</div>کلن</div><div class="card"><div class="big">${wars.length}</div>مسابقه</div><div class="card"><div class="big">${wars.filter(w=>w.status==="پایان‌یافته").length}</div>پایان‌یافته</div></div>
+<h3>برترین کلن‌ها</h3>${top.map(row).join("")||'<p class="m">هنوز کلنی نیست.</p>'}<h3>مسابقات پیش‌رو</h3>${act.map(wcard).join("")||'<p class="m">—</p>'}<h3>آخرین نتایج</h3>${fin.map(wcard).join("")||'<p class="m">—</p>'}`},
+clans(){return `<h2>کلن‌ها</h2>${clans.map(row).join("")||'<p class="m">هنوز کلنی ثبت نشده.</p>'}`},
+clan(){const c=C(A);if(!c)return"یافت نشد";const s=stats(c),ws=wars.filter(w=>w.a===c.tag||w.b===c.tag);
+return `<div class="card">${c.banner?`<img src="${E(c.banner)}" style="width:100%;border-radius:10px">`:""}${c.logo?`<img src="${E(c.logo)}" style="width:64px;height:64px;border-radius:12px">`:""}<h2>${E(c.name)} <span class="tag">[${E(c.tag)}]</span></h2><p>${E(c.desc)}</p><div class="m">لیدر: ${E(c.leader)} • UID: ${E(c.gid)}</div><div class="g"><div>برد: <b>${c.wins}</b></div><div>باخت: <b>${c.losses}</b></div><div>درصد برد: <b>${s.pct}%</b></div></div></div>${uid?(isMem(c)?`<button class="p" onclick="go('panel','${c.id}')">ورود به پنل کلن</button>`:`<button class="p" onclick="go('jf','${c.id}')">درخواست عضویت</button>`):""}${ratingHtml(c)}<h3>تاریخچه و برنامه مسابقات</h3>${ws.map(w=>wcard(w)+rosterLine(w,c)).join("")||'<p class="m">—</p>'}`},
+board(){const L=[...clans].filter(c=>!c.blocked).sort((x,y)=>(y.wins-x.wins)||(stats(y).pct-stats(x).pct));
+return `<h2>رتبه‌بندی</h2><p class="m">الگوریتم: بیشترین برد، سپس درصد برد.</p><div class="card" style="overflow-x:auto"><table><tr><th>#</th><th>کلن</th><th>مسابقه</th><th>برد</th><th>باخت</th><th>%</th><th>ادب</th><th>قوانین</th></tr>${L.map((c,i)=>`<tr onclick="go('clan','${c.id}')"><td>${i+1}</td><td>${E(c.name)} <span class="tag">${E(c.tag)}</span></td><td>${stats(c).t}</td><td>${c.wins}</td><td>${c.losses}</td><td>${stats(c).pct}</td><td>${avg(c.id,"behavior")}</td><td>${avg(c.id,"rules")}</td></tr>`).join("")}</table></div>`},
+reg(){return `<h2>ثبت کلن (فقط لیدر اصلی)</h2><div class="card"><label>نام کلن</label><input id="rn" maxlength="30"><label>Clan Tag (یکتا)</label><input id="rt" maxlength="30"><label>نام کاربری لیدر</label><input id="rl" maxlength="30"><label>UID بازی</label><input id="rg" maxlength="20" style="direction:ltr"><label>توضیحات</label><textarea id="rd" maxlength="300"></textarea><label>لوگو (اختیاری)</label><input type="file" id="rlg" accept="image/*"><label>بنر (اختیاری)</label><input type="file" id="rbn" accept="image/*"><button class="p" onclick="regClan()">ثبت کلن</button> <span id="rm" class="m"></span></div>`},
+wars(){const my=mine();return `<h2>مسابقات</h2>${my.length?`<div class="card"><h3>درخواست کلن‌وار</h3><label>کلن شما</label><select id="wa">${my.map(c=>`<option value="${E(c.tag)}">${E(c.name)}</option>`).join("")}</select><label>کلن حریف</label><select id="wb">${clans.map(c=>`<option value="${E(c.tag)}">${E(c.name)} [${E(c.tag)}]</option>`).join("")}</select><label>تاریخ و ساعت</label><input id="wd" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵ ساعت ۲۱"><label><input type="checkbox" id="wr" style="width:auto"> قوانین را می‌پذیرم</label><button class="p" onclick="reqWar()">ارسال درخواست</button> <span id="wm" class="m"></span></div>`:'<p class="m">برای ارسال درخواست ابتدا کلن ثبت کنید.</p>'}${[...wars].reverse().map(wcard).join("")}`},
+war(){const w=wars.find(x=>x.id===A);if(!w)return"یافت نشد";const a=C(w.a),b=C(w.b),cn=k=>k==="a"?a?.name:b?.name;
+const myA=owner||mine().some(c=>c.tag===w.a),myB=owner||mine().some(c=>c.tag===w.b);
+let h=`<div class="card"><h2>${E(a?.name)} ⚔ ${E(b?.name)}</h2><span class="st">${E(w.status)}</span> <span class="m">${E(w.date)}</span></div>`;
+if(w.status==="در انتظار تأیید"){h+=myB?`<button class="p" onclick="setSt('${w.id}','تأیید شده')">قبول (و تأیید قوانین)</button> <button onclick="setSt('${w.id}','رد شده')">رد</button> `:"";if(myA)h+=`<button onclick="setSt('${w.id}','لغو شده')">لغو</button>`;return h}
+const ms=w.modes||[];const sc=k=>ms.filter(m=>m.winner===k).length;
+h+=`<div class="card"><b>نتیجه: ${sc("a")} - ${sc("b")}</b> ${w.winner?` • برنده: <b>${E(cn(w.winner))}</b>`:""}</div>`;
+ms.forEach((m,i)=>{const w1=ms[0]?.winner,tc=i===1?w1:i===2?(w1==="a"?"b":"a"):null,mc=i===1?(w1==="a"?"b":"a"):i===2?w1:null;
+const tOk=tc&&(tc==="a"?myA:myB),mOk=mc&&(mc==="a"?myA:myB);
+h+=`<div class="card"><h3>مود ${i+1}</h3>`;
+if(i>0&&!m.type)h+=`<div>نوع: ${tOk?`<select id="ty${i}"><option>Free Gun</option><option>Sniper</option></select>`:`انتخاب توسط ${E(cn(tc))}`}</div>`;else h+=`<div>نوع: <b>${E(m.type)}</b></div>`;
+if(i>0&&!m.map)h+=`<div>نقشه: ${mOk?`<select id="mp${i}">${MAPS.map(x=>`<option>${x}</option>`).join("")}</select>`:`انتخاب توسط ${E(cn(mc))}`}</div>`;else h+=`<div>نقشه: <b>${E(m.map)}</b></div>`;
+if(i>0&&(!m.type||!m.map)&&(tOk||mOk))h+=`<button onclick="pick('${w.id}',${i})">ثبت انتخاب</button>`;
+if(m.type&&m.map&&!m.winner&&!w.winner&&(myA||myB))h+=`<div>برنده مود: <button onclick="res('${w.id}',${i},'a')">${E(a?.name)}</button> <button onclick="res('${w.id}',${i},'b')">${E(b?.name)}</button></div>`;
+if(m.winner)h+=`<div>برنده: <b>${E(cn(m.winner))}</b></div>`;h+=`</div>`});
+return h+rosterHtml(w)+rateHtml(w)+`<div class="card m">تخلف: ۱) خودکشی بازیکن متخلف در دست بعد ۲) خودکشی کل اسکواد ۳) توقف مسابقه و باخت مود. قوانین کامل در صفحه قوانین.</div>`},
+rules(){const ch=(l,c)=>l.map(x=>`<span class="ban ${c||""}">${c?"✔":"🚫"} ${E(x)}</span>`).join("");
+const ol=a=>`<ol class="rl">${a.map(x=>`<li>${x}</li>`).join("")}</ol>`;
+return `<h2>قوانین مسابقات</h2>
+<div class="card"><h3>۱. قوانین کلی</h3>${ol([
+"هر کلن‌وار شامل سه مود است.",
+"تیمی که دو مود از سه مود را ببرد، برندهٔ کلن‌وار است.",
+"مود اول: Free Gun روی نقشه‌ای که سیستم به‌صورت تصادفی انتخاب می‌کند.",
+"مود دوم: برندهٔ مود اول، نوع مسابقه (Free Gun یا Sniper) را انتخاب می‌کند؛ بازندهٔ مود اول، نقشه را انتخاب می‌کند.",
+"مود سوم: بازندهٔ مود اول، نوع مسابقه (Free Gun یا Sniper) را انتخاب می‌کند؛ برندهٔ مود اول، نقشه را انتخاب می‌کند.",
+"لیدر هر کلن، هنگام تأیید مسابقه، باید این قوانین را بپذیرد."])}</div>
+<div class="card"><h3>۲. مود Sniper</h3><p class="m">سلاح‌های زیر در این مود کاملاً ممنوع هستند:</p>${ch(BAN_SNIPER)}</div>
+<div class="card"><h3>۳. مود Free Gun</h3><p class="m">سلاح‌های زیر ممنوع هستند (این فهرست‌ها همگی ممنوعیت‌اند، نه سلاح‌های مجاز):</p>${Object.entries(BAN_FG).map(([k,v])=>`<div class="sec"><b>${k}</b><br>${ch(v)}</div>`).join("")}</div>
+<div class="card"><h3>۴. تجهیزات، کارت‌ها و Perkها</h3>
+<div class="sec"><b>تجهیزات مجاز:</b><br>${ch(OK_EQ,1)}</div>
+<div class="sec"><b>کارت‌های مجاز:</b><br>${ch(OK_CARD,1)}</div>
+<div class="sec"><b>Perkهای ممنوع:</b><br>${ch(BAN_PERK)}</div>
+<div class="sec">استفاده از Scorestreakها آزاد است.</div></div>
+<div class="card"><h3>۵. قوانین بمب و زمان</h3>${ol([
+"Plant کردن بمب فقط در ۲۰ ثانیهٔ پایانی مجاز است.",
+"زمان‌های بازی باید روی Default باشند."])}</div>
+<div class="card"><h3>۶. قوانین تخلف</h3><p class="m">اگر بازیکنی از یک اسکواد قانون را نقض کند:</p>${ol([
+"مرحلهٔ اول: بازیکن متخلف باید در دست بعد خودکشی کند.",
+"مرحلهٔ دوم: اگر بازیکن متخلف این کار را نکرد، در دست بعد کل اسکوادش باید خودکشی کنند.",
+"مرحلهٔ سوم: اگر اسکواد باز هم قانون را اجرا نکرد، مسابقه متوقف می‌شود و آن اسکواد بازندهٔ آن مود اعلام می‌شود."])}</div>
+<div class="card"><h3>۷. ثبت نتیجه</h3>${ol([
+"پس از پایان هر مود، اسکوادِ برنده باید اسکرین‌شات نتیجه را ارسال کند.",
+"برای برنده شدن در کلن‌وار، مستندات دو مودِ برده‌شده لازم است.",
+"نتیجهٔ بدون مستندات، نهایی و مستند محسوب نمی‌شود."])}</div>`},
+join(){const r=clans.filter(c=>!c.blocked&&q&&[c.tag,c.sid,c.name].some(x=>String(x||"").toLowerCase().includes(q.toLowerCase())));
+return `<h2>پیوستن به کلن</h2><div class="card"><input id="qs" placeholder="تگ، شناسه یا نام کلن" value="${E(q)}"><button class="p" onclick="q=$('#qs').value.trim();draw(true)">جست‌وجو</button></div>${r.map(c=>`<div class="card"><b>${E(c.name)}</b> <span class="tag">[${E(c.tag)}]</span><div class="m">شناسه: ${E(c.sid)} • لیدر: ${E(c.leader)} • اعضا: ${mem.filter(m=>m.cid===c.id).length} • برد ${c.wins} / باخت ${c.losses}</div><button onclick="go('clan','${c.id}')">پروفایل</button> ${isMem(c)?`<button class="p" onclick="go('panel','${c.id}')">ورود به پنل</button>`:reqs.some(x=>x.cid===c.id&&x.uid===uid&&x.status==="در انتظار بررسی")?'<span class="st">در انتظار بررسی</span>':`<button class="p" onclick="go('jf','${c.id}')">درخواست عضویت</button>`}</div>`).join("")||(q?'<p class="m">نتیجه‌ای پیدا نشد.</p>':"")}`},
+jf(){const c=C(A);return c?`<h2>درخواست عضویت در ${E(c.name)}</h2><div class="card"><label>نام داخل بازی</label><input id="jn" maxlength="30"><label>UID بازی</label><input id="jg" maxlength="20"><label>توضیح کوتاه / پیام برای لیدر</label><textarea id="jm" maxlength="300"></textarea><button class="p" onclick="sendReq('${c.id}')">ارسال درخواست</button> <span id="rm" class="m"></span></div>`:"یافت نشد"},
+panel(){if(!A)A=myMem()[0]?.cid;const c=C(A);if(!c||!isMem(c))return'<div class="card">به این پنل دسترسی ندارید.</div>';const L=isLead(c),ms=mem.filter(m=>m.cid===c.id),rq=reqs.filter(x=>x.cid===c.id&&x.status==="در انتظار بررسی");
+return `<h2>پنل ${E(c.name)} <span class="tag">[${E(c.tag)}]</span></h2><div class="card m">شناسه کلن: ${E(c.sid)} • اعضا: ${ms.length} • برد ${c.wins} / باخت ${c.losses}</div>
+${L?`<h3>درخواست‌های عضویت (${rq.length})</h3>${rq.map(x=>`<div class="card"><b>${E(x.gname)}</b> • UID: ${E(x.gid)}<div class="m">${E(x.note)}</div><button class="p" onclick="decide('${x.id}',true)">تأیید عضویت</button> <button onclick="decide('${x.id}',false)">رد</button></div>`).join("")||'<p class="m">درخواستی نیست.</p>'}`:""}
+<h3>اعضا</h3>${ms.map(m=>`<div class="card">${E(m.gname)} • UID: ${E(m.gid)} • <span class="st">${m.role}</span>${L&&m.role!=="Leader"?` <button onclick="delMem('${m.key}')">حذف</button>`:""}</div>`).join("")}
+<h3>چت کلن</h3><div class="card"><div id="cb" style="max-height:300px;overflow:auto">${chatHtml(c.id,L)}</div><input id="ct" placeholder="پیام…" maxlength="500"><input type="file" id="cf" accept="image/*"><button class="p" onclick="sendChat('${c.id}')">ارسال</button></div>${L?leadTools(c):""}`},
+admin(){return `<h2>مدیریت (مالک)</h2><div class="card"><label>نام سایت</label><input id="sn" value="${E(siteName)}"><button class="p" onclick="saveName()">ذخیره</button></div><h3>کلن‌ها</h3>${clans.map(c=>`<div class="card">${E(c.name)} <span class="tag">${E(c.tag)}</span> ${c.blocked?'<span class="st">مسدود</span>':""}<br><button onclick="blk('${c.id}')">${c.blocked?"رفع مسدودی":"مسدود"}</button> <button onclick="delClan('${c.id}')">حذف</button></div>`).join("")}<h3>مسابقات</h3>${wars.map(wcard).join("")}`}};
+async function regClan(){const g=i=>$("#"+i).value.trim(),m=$("#rm");
+const tag=g("rt"),n=g("rn"),l=g("rl"),gid=g("rg");
+if(!n||!l||!gid||!tag){m.textContent="همه فیلدها لازم است.";return}
+m.textContent="در حال ثبت…";try{if(!db)throw new Error("ابتدا وارد حساب Claude شوید");const T=p=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("پاسخی از دیتابیس نیامد؛ احتمالاً دسترسی نوشتن ندارید")),12000))]);const id=cid(tag);const F=i=>$("#"+i).files[0],logo=F("rlg")?await up(F("rlg")):"",banner=F("rbn")?await up(F("rbn")):"";const ref=db.doc("clans/"+id);const s=await T(ref.get());if(s.exists){m.textContent="این تگ قبلاً ثبت شده است.";return}
+await T(ref.set({id,logo,banner,sid:String(Math.floor(100000+Math.random()*900000)),tag,name:n,leader:l,gid,desc:g("rd"),uid:uid||null,wins:0,losses:0,blocked:false,at:Date.now()}));if(uid)await db.doc("members/"+id+"_"+uid).set({cid:id,uid,gname:l,gid,role:"Leader",at:Date.now()});go("clan",id)}catch(e){m.textContent="خطا: "+(e.message||e.code)}}
+async function reqWar(){const a=$("#wa").value,b=$("#wb").value,d=$("#wd").value.trim(),m=$("#wm");
+if(a===b){m.textContent="حریف باید کلن دیگری باشد.";return}if(!d||!$("#wr").checked){m.textContent="تاریخ و تأیید قوانین لازم است.";return}
+try{const id="w"+Date.now();await db.doc("wars/"+id).set({id,a,b,date:d,status:"در انتظار تأیید",modes:[],winner:null,at:Date.now()});await notify(leads(b),"درخواست کلن‌وار جدید");go("war",id)}catch(e){m.textContent="خطا: "+(e.message||e.code)}}
+async function setSt0(id,s){const w=wars.find(x=>x.id===id),u={status:s};
+if(s==="تأیید شده")u.modes=[{type:"Free Gun",map:MAPS[Math.floor(Math.random()*MAPS.length)],winner:null}];
+await db.doc("wars/"+id).update(u)}
+async function pick(id,i){const w=wars.find(x=>x.id===id),ms=JSON.parse(JSON.stringify(w.modes));
+const t=$("#ty"+i)?.value,mp=$("#mp"+i)?.value;if(t&&!ms[i].type)ms[i].type=t;if(mp&&!ms[i].map)ms[i].map=mp;
+await db.doc("wars/"+id).update({modes:ms})}
+async function res0(id,i,k){const w=wars.find(x=>x.id===id),ms=JSON.parse(JSON.stringify(w.modes));ms[i].winner=k;
+const sa=ms.filter(m=>m.winner==="a").length,sb=ms.filter(m=>m.winner==="b").length,u={modes:ms};
+if(sa===2||sb===2){u.winner=sa===2?"a":"b";u.status="پایان‌یافته";const W=C(u.winner==="a"?w.a:w.b),L=C(u.winner==="a"?w.b:w.a);
+if(W)await db.doc("clans/"+W.id).update({wins:W.wins+1});if(L)await db.doc("clans/"+L.id).update({losses:L.losses+1})}
+else if(ms.length<3){ms.push({type:i===0?null:null,map:null,winner:null});u.status="در حال برگزاری"}
+await db.doc("wars/"+id).update(u)}
+async function blk(t){const c=C(t);await db.doc("clans/"+c.id).update({blocked:!c.blocked})}
+async function delClan(t){if(confirm?.call&&false)return;await db.doc("clans/"+(C(t)?.id||t)).delete()}
+async function saveName(){await db.doc("site/config").set({name:$("#sn").value.trim()||"ClanWar Arena"})}
+let mem=[],reqs=[],chat=[],q="";
+const myMem=()=>mem.filter(m=>m.uid===uid&&uid);
+const isMem=c=>owner||mem.some(m=>m.cid===c.id&&m.uid===uid);
+const isLead=c=>owner||mem.some(m=>m.cid===c.id&&m.uid===uid&&m.role==="Leader");
+const pn=()=>reqs.filter(x=>x.status==="در انتظار بررسی"&&mem.some(m=>m.cid===x.cid&&m.uid===uid&&m.role==="Leader")).length;
+function chatHtml(cid,L){return chat.filter(x=>x.cid===cid).sort((a,b)=>a.at-b.at).map(x=>`<div style="margin:6px 0"><b>${E(x.name)}</b> <span class="m">${new Date(x.at).toLocaleString("fa-IR")}</span>${L?` <a onclick="db.doc('chat/${x.key}').delete()" style="color:var(--o)">حذف</a>`:""}<br>${E(x.text)}</div>`).join("")||'<span class="m">پیامی نیست.</span>'}
+async function sendReq(cid){const m=$("#rm"),n=$("#jn").value.trim(),g=$("#jg").value.trim();if(!n||!g){m.textContent="نام و UID لازم است.";return}
+try{const id=cid+"_"+uid,old=reqs.find(x=>x.id===id);if(old&&old.status==="در انتظار بررسی"){m.textContent="درخواست قبلی شما در انتظار بررسی است.";return}
+if(mem.some(x=>x.cid===cid&&x.uid===uid)){m.textContent="شما عضو این کلن هستید.";return}
+await db.doc("joinreqs/"+id).set({id,cid,uid,gname:n,gid:g,note:$("#jm").value.trim(),status:"در انتظار بررسی",at:Date.now()});await notify(leads(cid),"درخواست عضویت جدید");go("join")}catch(e){m.textContent="خطا: "+(e.message||e.code)}}
+async function decide0(id,ok){const x=reqs.find(r=>r.id===id);if(!x)return;await db.doc("joinreqs/"+id).update({status:ok?"تأیید شده":"رد شده",by:uid,decidedAt:Date.now()});
+if(ok)await db.doc("members/"+x.cid+"_"+x.uid).set({cid:x.cid,uid:x.uid,gname:x.gname,gid:x.gid,role:"Member",at:Date.now()})}
+async function delMem(k){await db.doc("members/"+k).delete()}
+async function sendChat(cid){const t=$("#ct").value.trim();if(!t)return;const me=mem.find(m=>m.cid===cid&&m.uid===uid);$("#ct").value="";
+await db.doc("chat/"+Date.now()+"_"+(uid||"o")).set({cid,uid,name:me?me.gname:"مدیر",text:t,at:Date.now()})}
+let notes=[],logs=[];
+const nn=()=>notes.filter(n=>n.to===uid&&!n.read).length;
+const lr=c=>{try{return +localStorage.getItem("rd_"+c)||0}catch(e){return 0}};
+const unread=()=>myMem().reduce((a,m)=>a+chat.filter(x=>x.cid===m.cid&&x.uid!==uid&&x.at>lr(m.cid)).length,0);
+function markRead(){try{if(A)localStorage.setItem("rd_"+A,Date.now())}catch(e){}}
+function readNotes(){notes.filter(n=>n.to===uid&&!n.read).forEach(n=>db.doc("notes/"+n.key).update({read:true}))}
+const leads=t=>mem.filter(m=>m.cid===C(t)?.id&&m.role==="Leader").map(m=>m.uid);
+async function notify(u,text){await Promise.all([...new Set(u)].filter(x=>x&&x!==uid).map(x=>db.doc("notes/"+Date.now()+"_"+Math.random().toString(36).slice(2,7)).set({to:x,text,at:Date.now(),read:false})))}
+async function up(f){try{const a=await claude.use("assets");if(a)return (await a.upload(f)).url}catch(e){}return await sm(f)}
+function sm(f,max=170000){return new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{let w=Math.min(900,i.width),q=.7,d;const c=document.createElement("canvas");for(let n=0;n<6;n++){c.width=w;c.height=Math.round(i.height*w/i.width);c.getContext("2d").drawImage(i,0,0,c.width,c.height);d=c.toDataURL("image/jpeg",q);if(d.length<max)break;w=Math.round(w*.75);q*=.85}URL.revokeObjectURL(u);d.length<max*1.3?ok(d):no(new Error("تصویر خیلی بزرگ است"))};i.onerror=()=>no(new Error("فایل تصویر معتبر نیست"));i.src=u})}
+async function setSt(id,s){await setSt0(id,s);const w=wars.find(x=>x.id===id);if(w)await notify([...leads(w.a),...leads(w.b)],"وضعیت مسابقه تغییر کرد: "+s)}
+async function res(id,i,k){await res0(id,i,k);const w=wars.find(x=>x.id===id);if(w)await notify([...leads(w.a),...leads(w.b)],"نتیجه مود "+(i+1)+" ثبت شد")}
+async function decide(id,ok){const x=reqs.find(r=>r.id===id);await decide0(id,ok);if(x)await notify([x.uid],ok?"عضویت شما تأیید شد":"درخواست عضویت شما رد شد")}
+VIEWS.notes=()=>`<h2>اعلان‌ها</h2>${notes.filter(n=>n.to===uid).sort((a,b)=>b.at-a.at).map(n=>`<div class="card">${E(n.text)}<div class="m">${new Date(n.at).toLocaleString("fa-IR")}</div></div>`).join("")||'<p class="m">اعلانی نیست.</p>'}`;
+function chatHtml(cid,L){return chat.filter(x=>x.cid===cid).sort((a,b)=>a.at-b.at).map(x=>`<div style="margin:6px 0"><b>${E(x.name)}</b> <span class="m">${new Date(x.at).toLocaleString("fa-IR")}</span>${L?` <a onclick="db.doc('chat/${x.key}').delete()" style="color:var(--o)">حذف</a>`:""}<br>${E(x.text)}${x.img?`<br><img src="${E(x.img)}" style="max-width:100%;border-radius:8px">`:""}</div>`).join("")||'<span class="m">پیامی نیست.</span>'}
+async function sendChat(cid){const t=$("#ct").value.trim(),f=$("#cf").files[0];if(!t&&!f)return;const me=mem.find(m=>m.cid===cid&&m.uid===uid);
+try{const img=f?await up(f):"";$("#ct").value="";$("#cf").value="";await db.doc("chat/"+Date.now()+"_"+(uid||"o")).set({cid,uid,name:me?me.gname:"مدیر",text:t,img,at:Date.now()})}catch(e){alert?.call&&0;$("#ct").placeholder="خطا: "+(e.message||e.code)}}
+function leadTools(c){const ms=mem.filter(m=>m.cid===c.id&&m.role!=="Leader");return `<div class="card"><h3>ویرایش لوگو و بنر</h3><input type="file" id="el" accept="image/*"><input type="file" id="eb" accept="image/*"><button onclick="saveImg('${c.id}')">ذخیره تصاویر</button> <span id="rm" class="m"></span></div>
+<div class="card"><h3>انتقال رهبری</h3><select id="tl">${ms.map(m=>`<option value="${m.key}">${E(m.gname)}</option>`).join("")}</select><input id="tc" placeholder="برای تأیید، تگ کلن را بنویسید"><button onclick="transfer('${c.id}')">انتقال</button></div>
+<div class="card"><h3>سابقهٔ تغییر لیدر</h3>${logs.filter(l=>l.cid===c.id).sort((a,b)=>b.at-a.at).map(l=>`<div class="m">${new Date(l.at).toLocaleString("fa-IR")}: ${E(l.from)} ← ${E(l.to)}</div>`).join("")||'<span class="m">—</span>'}</div>`}
+async function saveImg(cid){const m=$("#rm"),u={};try{if($("#el").files[0])u.logo=await up($("#el").files[0]);if($("#eb").files[0])u.banner=await up($("#eb").files[0]);await db.doc("clans/"+cid).update(u);m.textContent="ذخیره شد."}catch(e){m.textContent="خطا: "+(e.message||e.code)}}
+async function transfer(cid){const c=C(cid),nk=$("#tl").value,n=mem.find(m=>m.key===nk),o=mem.find(m=>m.cid===cid&&m.role==="Leader");
+if(!n||$("#tc").value.trim()!==c.tag){$("#tc").value="";$("#tc").placeholder="تگ درست نیست یا عضوی انتخاب نشده";return}
+await db.doc("members/"+nk).update({role:"Leader"});if(o)await db.doc("members/"+o.key).update({role:"Member"});
+await db.doc("clans/"+cid).update({uid:n.uid,leader:n.gname});
+await db.doc("logs/"+Date.now()).set({cid,type:"leader_change",from:o?o.gname:"—",to:n.gname,by:uid||"owner",at:Date.now()});
+await notify([n.uid],"شما لیدر جدید کلن شدید")}
+const locked=w=>(w.modes||[]).some(m=>m.winner)||w.status==="پایان‌یافته";
+function rosterLine(w,c){const k=w.a===c.tag?"a":"b",r=w["roster"+k];return r?`<div class="m">بازیکنان: ${r.map(p=>E(p.gname)+(p.cap?" (کاپیتان)":"")).join("، ")}</div>`:""}
+function rosterHtml(w){return ["a","b"].map(k=>{const c=C(w[k]),r=w["roster"+k];if(!c)return"";const can=isLead(c)&&(!locked(w)||owner);
+return `<div class="card"><h3>بازیکنان ${E(c.name)} ${locked(w)?"🔒":""}</h3>${r?r.map(p=>`<div>${E(p.gname)} • ${E(p.gid)}${p.cap?" ⭐ کاپیتان":""}</div>`).join(""):'<span class="m">هنوز مشخص نشده.</span>'}${can?`<hr>${mem.filter(m=>m.cid===c.id).map(m=>`<div><label><input type="checkbox" class="rs${k}" value="${m.key}" style="width:auto"${r&&r.some(p=>p.gid===m.gid)?" checked":""}> ${E(m.gname)}</label> <label><input type="radio" name="cp${k}" value="${m.key}" style="width:auto"> کاپیتان</label></div>`).join("")}<button class="p" onclick="saveRoster('${w.id}','${k}')">ذخیرهٔ ۵ بازیکن</button> <span id="rm${k}" class="m"></span>`:""}</div>`}).join("")}
+async function saveRoster(id,k){const ks=[...document.querySelectorAll(".rs"+k)].filter(x=>x.checked).map(x=>x.value),m=$("#rm"+k);if(ks.length!==5){m.textContent="دقیقاً ۵ بازیکن انتخاب کنید.";return}
+const cap=(document.querySelector('input[name="cp'+k+'"]:checked')||{}).value||ks[0],snap=ks.map(x=>{const p=mem.find(y=>y.key===x);return{gname:p.gname,gid:p.gid,uid:p.uid,cap:x===cap}});
+const w=wars.find(x=>x.id===id);await db.doc("wars/"+id).update({["roster"+k]:snap});if(locked(w))await db.doc("logs/"+Date.now()).set({cid:C(w[k]).id,from:"اصلاح فهرست پس از قفل",to:id,by:uid||"owner",at:Date.now()})}
+let ratings=[],cmps=[],cst={};
+const avg=(cid,k)=>{const r=ratings.filter(x=>x.target===cid);return r.length?(r.reduce((a,x)=>a+x[k],0)/r.length).toFixed(1):"—"};
+function ratingHtml(c){const n=ratings.filter(x=>x.target===c.id).length;return `<div class="card"><b>امتیاز کلن</b> <span class="m">(${n} رأی)</span><div>سطح بازی: <b>${avg(c.id,"skill")}</b> • ادب و رفتار: <b>${avg(c.id,"behavior")}</b> • رعایت قوانین: <b>${avg(c.id,"rules")}</b></div></div>`}
+function rateHtml(w){if(w.status!=="پایان‌یافته"||!uid)return"";const side=(w.rostera||[]).some(p=>p.uid===uid)?"a":(w.rosterb||[]).some(p=>p.uid===uid)?"b":"";if(!side)return"";
+if(ratings.some(r=>r.id===w.id+"_"+uid))return'<div class="card">امتیاز شما برای این مسابقه ثبت شده است ✔</div>';
+const sel=i=>`<select id="${i}">${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join("")}</select>`;
+return `<div class="card"><h3>امتیاز به کلن مقابل</h3><label>سطح بازی و مهارت</label>${sel("r1")}<label>ادب و رفتار</label>${sel("r2")}<label>رعایت قوانین مسابقه</label>${sel("r3")}<button class="p" onclick="sendRate('${w.id}','${side}')">ثبت امتیاز</button> <span id="rmr" class="m"></span></div>`}
+async function sendRate(wid,side){const w=wars.find(x=>x.id===wid),t=C(w[side==="a"?"b":"a"]),m=$("#rmr");try{const ref=db.doc("ratings/"+wid+"_"+uid);if((await ref.get()).exists){m.textContent="قبلاً رأی داده‌اید.";return}
+await ref.set({id:wid+"_"+uid,wid,uid,target:t.id,skill:+$("#r1").value,behavior:+$("#r2").value,rules:+$("#r3").value,at:Date.now()})}catch(e){m.textContent="خطا: "+(e.message||e.code)}}
+VIEWS.complain=()=>`<h2>ارسال شکایت به مدیریت</h2><div class="card"><p class="m">شکایت‌ها خصوصی‌اند و فقط مالک سایت آن‌ها را می‌بیند.</p><label>مسابقه</label><select id="cw"><option value="">—</option>${wars.map(w=>`<option value="${w.id}">${E(w.a)} vs ${E(w.b)} • ${E(w.date)}</option>`).join("")}</select><label>کلن مربوطه</label><select id="cc">${clans.map(c=>`<option value="${c.id}">${E(c.name)} [${E(c.tag)}]</option>`).join("")}</select><label>توضیحات</label><textarea id="ctx" maxlength="1000"></textarea><label>اسکرین‌شات (اختیاری)</label><input type="file" id="cs" accept="image/*"><button class="p" onclick="sendCmp()">ارسال</button> <span id="rm" class="m"></span></div>`;
+async function sendCmp(){const m=$("#rm"),t=$("#ctx").value.trim();if(!t){m.textContent="توضیحات را بنویسید.";return}
+try{const f=$("#cs").files[0],img=f?await sm(f):"",id="c"+Date.now()+"_"+Math.random().toString(36).slice(2,6);
+await db.doc("complaints/"+id).set({id,uid,wid:$("#cw").value,cid:$("#cc").value,text:t,img,status:"جدید",at:Date.now()});
+await notify(owner?[]:[],"");$("#ctx").value="";m.textContent="شکایت ارسال شد و فقط برای مدیر قابل مشاهده است."}catch(e){m.textContent="خطا: "+(e.message||e.code)}}
+const cmpHtml=()=>`<h3>شکایت‌ها (خصوصی)</h3>${[...cmps].sort((a,b)=>b.at-a.at).map(x=>`<div class="card"><span class="st">${E(cst[x.id]?.status||"جدید")}</span> کلن: ${E(C(x.cid)?.name||"")} • مسابقه: ${E(x.wid||"—")}<br>${E(x.text)}${x.img?`<br><img src="${E(x.img)}" style="max-width:100%">`:""}<div class="m">${E(cst[x.id]?.note||"")}</div><input id="cn_${x.id}" placeholder="یادداشت / نتیجه بررسی"><button onclick="setCmp('${x.id}','در حال بررسی')">در حال بررسی</button> <button class="p" onclick="setCmp('${x.id}','رسیدگی‌شده')">رسیدگی‌شده</button></div>`).join("")||'<p class="m">شکایتی نیست.</p>'}`;
+async function setCmp(id,st){const x=cmps.find(c=>c.id===id),n=$("#cn_"+id).value.trim(),u={status:st};if(n)u.note=n;await db.doc("complaints/"+id).update(u);if(st==="رسیدگی‌شده"&&x)await notify([x.uid],"نتیجهٔ بررسی شکایت شما اعلام شد.")}
+const _ad=VIEWS.admin;VIEWS.admin=()=>_ad()+cmpHtml();
+async function sendCmp(){const m=$("#rm"),t=$("#ctx").value.trim();if(!t){m.textContent="توضیحات را بنویسید.";return}
+try{const f=$("#cs").files[0],img=f?await sm(f,55000):"",id="c"+Date.now()+"_"+Math.random().toString(36).slice(2,6),ref=db.doc("complaints/"+uid),sn=await ref.get(),list=sn.exists?(sn.data().list||[]):[];
+list.push({id,wid:$("#cw").value,cid:$("#cc").value,text:t,img,at:Date.now()});
+for(let i=0;JSON.stringify(list).length>200000&&i<list.length-1;i++)list[i].img="";
+await ref.set({uid,list});$("#ctx").value="";m.textContent="شکایت ارسال شد و فقط برای مدیر قابل مشاهده است."}catch(e){m.textContent="خطا: "+(e.message||e.code)}}
+async function setCmp(id,st){const x=cmps.find(c=>c.id===id),n=$("#cn_"+id).value.trim();await db.doc("cstatus/"+id).set({status:st,note:n||cst[id]?.note||""});if(st==="رسیدگی‌شده"&&x)await notify([x.uid],"نتیجهٔ بررسی شکایت شما اعلام شد.")}
+(async()=>{draw(true);
+try{const u=await claude.use("user");db=await claude.use("db");if(u){uid=await u.id();owner=await u.isOwner()}}catch(e){}
+draw(true);if(!db)return;
+db.collection("clans").onSnapshot(s=>{clans=s.docs.map(d=>d.data());draw()});
+db.collection("members").onSnapshot(x=>{mem=x.docs.map(d=>({...d.data(),key:d.id}));draw()});
+if(owner){db.collection("complaints").onSnapshot(x=>{cmps=x.docs.flatMap(d=>(d.data().list||[]).map(i=>({...i,uid:d.id})));draw()},()=>{});db.collection("cstatus").onSnapshot(x=>{cst={};x.docs.forEach(d=>cst[d.id]=d.data());draw()},()=>{})}db.collection("ratings").onSnapshot(x=>{ratings=x.docs.map(d=>d.data());draw()});
+db.collection("notes").onSnapshot(x=>{notes=x.docs.map(d=>({...d.data(),key:d.id}));draw()});db.collection("logs").onSnapshot(x=>{logs=x.docs.map(d=>d.data());draw()});
+db.collection("joinreqs").onSnapshot(x=>{reqs=x.docs.map(d=>d.data());draw()});
+db.collection("chat").onSnapshot(x=>{chat=x.docs.map(d=>({...d.data(),key:d.id}));const b=$("#cb"),c=C(A);if(V==="panel"&&b&&c){b.innerHTML=chatHtml(c.id,isLead(c));b.scrollTop=b.scrollHeight}});
+db.collection("wars").onSnapshot(s=>{wars=s.docs.map(d=>d.data());draw()});
+db.doc("site/config").onSnapshot(s=>{if(s.exists){siteName=s.data().name;$("#site").textContent="⚔ "+siteName;document.title=siteName}})})();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+</script></body></html>

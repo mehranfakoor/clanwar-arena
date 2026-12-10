@@ -1,0 +1,8 @@
+{
+  "name": "clanwar-arena-independent",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "dependencies": { "@netlify/blobs": "^8.2.0" }
+}
